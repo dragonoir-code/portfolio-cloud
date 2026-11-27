@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Audit sécurité Supabase — apps Lovable, Bolt, v0 | BOB</title>
+<meta name="description" content="Votre app no-code fuit peut-être vos données. J'audite votre base Supabase, je corrige les failles RLS et je sécurise vos clés. Premier scan gratuit sous 48h.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EEF1EE;
+    --paper-raised:#FBFCFB;
+    --ink:#121B21;
+    --ink-soft:#39474E;
+    --muted:#6A7A81;
+    --emerald:#0B7A52;
+    --emerald-bright:#10B981;
+    --brick:#B23A2E;
+    --line:#D3DAD4;
+    --line-strong:#C0C9C2;
+    --font-display:"Space Grotesk",system-ui,sans-serif;
+    --font-body:"Inter",system-ui,sans-serif;
+    --font-mono:"JetBrains Mono",ui-monospace,monospace;
+    --wrap:1080px;
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--font-body);
+    font-size:17px;
+    line-height:1.7;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  .wrap{max-width:var(--wrap);margin:0 auto;padding:0 28px}
+
+  /* ---- shared type devices ---- */
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:12px;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--muted);
+    display:inline-flex;
+    align-items:center;
+    gap:9px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:7px;height:7px;border-radius:50%;
+    background:var(--emerald-bright);
+    box-shadow:0 0 0 4px rgba(16,185,129,.18);
+  }
+  h1,h2,h3{font-family:var(--font-display);font-weight:700;line-height:1.08;letter-spacing:-.02em}
+  a{color:inherit}
+
+  /* ---- top bar ---- */
+  .topbar{
+    position:sticky;top:0;z-index:50;
+    background:rgba(238,241,238,.82);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+  .brand{font-family:var(--font-mono);font-weight:700;font-size:15px;letter-spacing:.02em}
+  .brand span{color:var(--emerald)}
+  .top-cta{
+    font-family:var(--font-mono);font-size:13px;letter-spacing:.02em;
+    text-decoration:none;padding:9px 16px;border:1px solid var(--ink);
+    border-radius:999px;transition:.2s;
+  }
+  .top-cta:hover{background:var(--ink);color:var(--paper)}
+  @media(max-width:640px){.top-cta{display:none}}
+
+  /* ---- hero ---- */
+  .hero{padding:72px 0 56px}
+  .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+  @media(max-width:860px){.hero-grid{grid-template-columns:1fr;gap:38px}}
+
+  .hero h1{
+    font-size:clamp(2.5rem,5.4vw,4.15rem);
+    margin:22px 0 20px;
+  }
+  .hero h1 .risk{color:var(--brick)}
+  .hero .lead{font-size:1.15rem;color:var(--ink-soft);max-width:34ch}
+  .hero .lead b{color:var(--ink);font-weight:600}
+  .cta-row{display:flex;flex-wrap:wrap;gap:14px;margin-top:30px;align-items:center}
+  .btn{
+    font-family:var(--font-mono);font-size:14px;letter-spacing:.01em;font-weight:500;
+    text-decoration:none;padding:14px 22px;border-radius:10px;transition:.2s;display:inline-flex;gap:9px;align-items:center;
+  }
+  .btn-primary{background:var(--ink);color:var(--paper)}
+  .btn-primary:hover{background:var(--emerald);transform:translateY(-1px)}
+  .btn-ghost{color:var(--ink-soft);padding:14px 6px}
+  .btn-ghost:hover{color:var(--ink)}
+
+  /* ---- signature diff card ---- */
+  .diff{
+    background:var(--ink);
+    border-radius:16px;
+    padding:22px;
+    font-family:var(--font-mono);
+    font-size:13.5px;
+    line-height:1.85;
+    color:#C7D2CB;
+    box-shadow:0 26px 60px -30px rgba(18,27,33,.6);
+    position:relative;
+    overflow:hidden;
+  }
+  .diff-head{
+    display:flex;align-items:center;gap:8px;
+    padding-bottom:14px;margin-bottom:14px;
+    border-bottom:1px solid rgba(255,255,255,.08);
+    color:#8FA0A0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  }
+  .dot{width:11px;height:11px;border-radius:50%;display:inline-block}
+  .dot.r{background:#E5695B}.dot.y{background:#E5C45B}.dot.g{background:#5BC48E}
+  .diff-head .lbl{margin-left:6px}
+  .diff .cmt{color:#6C7E7C}
+  .diff .kw{color:#7FB2FF}
+  .diff .str{color:#E3B778}
+  .line-bad{color:#EFA79E;position:relative}
+  .line-bad .strike{text-decoration:line-through;text-decoration-color:rgba(239,167,158,.6)}
+  .tag-bad{color:#E5695B}
+  .line-fix{color:#7FE0B4;opacity:0;transform:translateY(6px);transition:opacity .5s .1s,transform .5s .1s}
+  .arrow{color:#5A6B69;display:block;margin:6px 0 4px}
+  .stamp{
+    position:absolute;right:20px;bottom:18px;
+    font-size:11px;letter-spacing:.18em;font-weight:700;
+    color:var(--emerald-bright);border:1.5px solid var(--emerald-bright);
+    padding:5px 11px;border-radius:6px;
+    opacity:0;transform:rotate(-4deg) scale(.9);
+    transition:opacity .4s .5s,transform .4s .5s cubic-bezier(.2,1.3,.4,1);
+  }
+  .diff.resolved .line-fix{opacity:1;transform:none}
+  .diff.resolved .stamp{opacity:1;transform:rotate(-4deg) scale(1)}
+  @media(prefers-reduced-motion:reduce){
+    .line-fix,.stamp{transition:none;opacity:1;transform:none}
+  }
+
+  /* ---- section frame ---- */
+  section{padding:64px 0}
+  .sec-head{max-width:52ch;margin-bottom:40px}
+  .sec-head h2{font-size:clamp(1.7rem,3.4vw,2.5rem);margin:16px 0 12px}
+  .sec-head p{color:var(--ink-soft)}
+
+  /* ---- readout / stats ---- */
+  .readout{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--paper-raised)}
+  .readout-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+  @media(max-width:760px){.readout-grid{grid-template-columns:1fr}}
+  .stat{padding:40px 30px;border-right:1px solid var(--line)}
+  .stat:last-child{border-right:none}
+  @media(max-width:760px){.stat{border-right:none;border-bottom:1px solid var(--line)}.stat:last-child{border-bottom:none}}
+  .stat .num{font-family:var(--font-display);font-size:2.9rem;font-weight:700;letter-spacing:-.03em;line-height:1}
+  .stat .num.warn{color:var(--brick)}
+  .stat .desc{margin-top:12px;color:var(--ink-soft);font-size:.97rem}
+  .stat .src{margin-top:10px;font-family:var(--font-mono);font-size:11px;color:var(--muted);letter-spacing:.03em}
+
+  /* ---- the three failures ---- */
+  .fails{display:grid;grid-template-columns:1fr;gap:16px}
+  .fail{
+    display:grid;grid-template-columns:auto 1fr auto;gap:24px;align-items:start;
+    background:var(--paper-raised);border:1px solid var(--line);border-radius:14px;padding:26px 28px;
+  }
+  @media(max-width:680px){.fail{grid-template-columns:auto 1fr;gap:16px}.fail .fail-code{grid-column:1/-1}}
+  .fail-idx{font-family:var(--font-mono);font-size:13px;color:var(--muted);font-weight:500;padding-top:3px}
+  .fail h3{font-size:1.18rem;margin-bottom:7px}
+  .fail p{color:var(--ink-soft);font-size:.98rem}
+  .fail-code{
+    font-family:var(--font-mono);font-size:12px;background:var(--ink);color:#EFA79E;
+    padding:9px 13px;border-radius:8px;white-space:nowrap;align-self:center;
+  }
+  .fail-code .ok{color:#7FE0B4}
+
+  /* ---- case study (dark) ---- */
+  .case{background:var(--ink);color:var(--paper)}
+  .case .eyebrow{color:#8FA0A0}
+  .case .eyebrow::before{background:var(--emerald-bright)}
+  .case-grid{display:grid;grid-template-columns:1fr 1fr;gap:52px;align-items:start}
+  @media(max-width:820px){.case-grid{grid-template-columns:1fr;gap:32px}}
+  .case h2{font-size:clamp(1.7rem,3.4vw,2.5rem);color:var(--paper);margin:16px 0 14px}
+  .case .stack{font-family:var(--font-mono);font-size:13px;color:#9DB0AE;letter-spacing:.02em;margin-bottom:22px}
+  .case p.intro{color:#B9C6C2}
+  .case ul{list-style:none;margin-top:8px}
+  .case li{
+    padding:15px 0;border-bottom:1px solid rgba(255,255,255,.09);
+    display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:baseline;color:#D4DED9;font-size:.99rem;
+  }
+  .case li:last-child{border-bottom:none}
+  .case li .chk{color:var(--emerald-bright);font-family:var(--font-mono);font-weight:700}
+  .case .kicker{margin-top:26px;font-family:var(--font-display);font-weight:500;color:#fff;font-size:1.05rem;line-height:1.5}
+
+  /* ---- process ---- */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;counter-reset:step}
+  @media(max-width:760px){.steps{grid-template-columns:1fr}}
+  .step{background:var(--paper-raised);border:1px solid var(--line);border-radius:14px;padding:28px;position:relative}
+  .step .st-num{font-family:var(--font-mono);font-size:12px;letter-spacing:.14em;color:var(--emerald);text-transform:uppercase}
+  .step h3{font-size:1.2rem;margin:14px 0 9px}
+  .step p{color:var(--ink-soft);font-size:.96rem}
+  .step .free{display:inline-block;margin-top:14px;font-family:var(--font-mono);font-size:11px;letter-spacing:.05em;
+    background:rgba(11,122,82,.1);color:var(--emerald);padding:5px 10px;border-radius:6px}
+
+  /* ---- who ---- */
+  .who{border-top:1px solid var(--line)}
+  .who-grid{display:grid;grid-template-columns:auto 1fr;gap:40px;align-items:center}
+  @media(max-width:680px){.who-grid{grid-template-columns:1fr;gap:22px}}
+  .avatar{
+    width:112px;height:112px;border-radius:16px;background:var(--ink);color:var(--paper);
+    font-family:var(--font-display);font-weight:700;font-size:2.6rem;
+    display:flex;align-items:center;justify-content:center;letter-spacing:-.03em;
+  }
+  .who h2{font-size:1.6rem;margin-bottom:12px}
+  .who p{color:var(--ink-soft);max-width:56ch}
+  .who .tags{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
+  .tag{font-family:var(--font-mono);font-size:12px;color:var(--ink-soft);border:1px solid var(--line-strong);
+    padding:5px 11px;border-radius:999px}
+
+  /* ---- final CTA ---- */
+  .final{background:var(--ink);color:var(--paper);text-align:center;padding:88px 0}
+  .final h2{font-size:clamp(1.9rem,4vw,3rem);color:var(--paper);max-width:20ch;margin:20px auto 16px}
+  .final p{color:#AFBEB9;max-width:46ch;margin:0 auto 34px}
+  .final .cta-row{justify-content:center}
+  .final .btn-primary{background:var(--emerald-bright);color:#08221A}
+  .final .btn-primary:hover{background:#fff}
+  .final .btn-ghost{color:#AFBEB9}
+  .final .btn-ghost:hover{color:#fff}
+  .fineprint{margin-top:30px;font-family:var(--font-mono);font-size:12px;color:#7C8D89;letter-spacing:.02em}
+
+  footer{background:var(--ink);color:#7C8D89;text-align:center;padding:30px 0 44px;font-family:var(--font-mono);font-size:12px;letter-spacing:.03em;border-top:1px solid rgba(255,255,255,.07)}
+
+  /* reveal */
+  .reveal{opacity:0;transform:translateY(18px);transition:opacity .6s,transform .6s}
+  .reveal.in{opacity:1;transform:none}
+  @media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}
+  a:focus-visible,.btn:focus-visible{outline:2px solid var(--emerald-bright);outline-offset:3px;border-radius:6px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap">
+    <div class="brand">BOB<span>_sec</span></div>
+    <a class="top-cta" href="#contact">Scanner mon app →</a>
+  </div>
+</div>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">Audit sécurité · Supabase × Lovable / Bolt / v0</span>
+      <h1>Votre app no-code marche.<br>Mais <span class="risk">fuit-elle</span> vos données&nbsp;?</h1>
+      <p class="lead"><b>1 application indie sur 9</b> expose ses clés Supabase directement dans le navigateur. Je trouve la faille, je la corrige, et je vérifie que rien ne casse.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#contact">Envoyez-moi l'URL de votre app</a>
+        <a class="btn btn-ghost" href="#cas">Voir un cas réel ↓</a>
+      </div>
+    </div>
+
+    <div class="diff" id="heroDiff" aria-label="Exemple : une politique de sécurité dangereuse corrigée">
+      <div class="diff-head">
+        <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+        <span class="lbl">politique RLS · table : commandes</span>
+      </div>
+      <div class="line-bad">
+        <span class="kw">create policy</span> <span class="str">"acces"</span> <span class="kw">on</span> commandes<br>
+        &nbsp;&nbsp;<span class="kw">using</span> ( <span class="strike">true</span> );&nbsp;&nbsp;<span class="tag-bad">← lisible par tous</span>
+      </div>
+      <span class="arrow">↓ corrigé</span>
+      <div class="line-fix">
+        <span class="kw">create policy</span> <span class="str">"acces"</span> <span class="kw">on</span> commandes<br>
+        &nbsp;&nbsp;<span class="kw">using</span> ( auth.uid() = client_id );
+      </div>
+      <span class="stamp">✓ SÉCURISÉ</span>
+    </div>
+  </div>
+</header>
+
+<!-- READOUT -->
+<section class="readout" style="padding:0">
+  <div class="wrap">
+    <div class="readout-grid">
+      <div class="stat reveal">
+        <div class="num warn">1 / 9</div>
+        <div class="desc">applications indépendantes exposent leurs clés Supabase dans le code du navigateur.</div>
+        <div class="src">// scan public · 20 000+ apps · 2026</div>
+      </div>
+      <div class="stat reveal">
+        <div class="num warn">≈ 4×</div>
+        <div class="desc">plus de failles critiques sur les apps Supabase que sur la moyenne — presque toujours le RLS laissé désactivé.</div>
+        <div class="src">// rapports de scan · 2026</div>
+      </div>
+      <div class="stat reveal">
+        <div class="num warn">1,5 M</div>
+        <div class="desc">credentials et 35 000 emails fuités par une seule app IA, à cause d'un réglage de sécurité manquant.</div>
+        <div class="src">// incident Moltbook · févr. 2026</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- THREE FAILURES -->
+<section>
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Ce que je trouve à chaque fois</span>
+      <h2>Trois failles, toujours les mêmes</h2>
+      <p>Les outils IA génèrent une app qui fonctionne — mais rarement une app sécurisée. Voici les trois défauts que je retrouve dans la quasi-totalité des projets Supabase vibe-codés.</p>
+    </div>
+
+    <div class="fails">
+      <div class="fail reveal">
+        <div class="fail-idx">01</div>
+        <div>
+          <h3>Table sans RLS</h3>
+          <p>La clé publique est présente dans chaque page de votre site. Sans Row Level Security, n'importe qui avec cette clé peut lire, modifier ou supprimer toute la table.</p>
+        </div>
+        <div class="fail-code">rls: <span style="color:#E5695B">off</span></div>
+      </div>
+
+      <div class="fail reveal">
+        <div class="fail-idx">02</div>
+        <div>
+          <h3>Clé service_role dans le frontend</h3>
+          <p>Cette clé ignore toutes vos règles de sécurité. Si elle se retrouve dans le code envoyé au navigateur, c'est un accès administrateur complet à votre base, offert à tout le monde.</p>
+        </div>
+        <div class="fail-code">service_role <span style="color:#E5695B">exposée</span></div>
+      </div>
+
+      <div class="fail reveal">
+        <div class="fail-idx">03</div>
+        <div>
+          <h3>Politique trop permissive</h3>
+          <p>La règle existe, elle rassure — mais <code style="font-family:var(--font-mono);font-size:.9em">USING (true)</code> autorise tout le monde. Un faux sentiment de sécurité, souvent pire que rien.</p>
+        </div>
+        <div class="fail-code">using ( <span>true</span> ) → <span class="ok">auth.uid()</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CASE STUDY -->
+<section class="case" id="cas">
+  <div class="wrap case-grid">
+    <div class="reveal">
+      <span class="eyebrow">Cas réel</span>
+      <h2>Afrika Artisana</h2>
+      <div class="stack">React / TypeScript · Supabase · Docker auto-hébergé</div>
+      <p class="intro">Plateforme e-commerce pour artisans africains. J'ai conçu et sécurisé l'architecture Supabase de bout en bout — le même travail que je fais sur votre app, mais sur une plateforme entière, partie de zéro.</p>
+      <p class="kicker">Je ne vends pas un discours sur la sécurité.<br>Je vends ce que j'ai déjà construit.</p>
+    </div>
+    <div class="reveal">
+      <ul>
+        <li><span class="chk">✓</span><span>Politiques RLS + RBAC par rôle : client, artisan, administrateur — chacun ne voit que ses propres données.</span></li>
+        <li><span class="chk">✓</span><span>Protection stricte des rôles admin : aucune élévation de privilège possible depuis le navigateur.</span></li>
+        <li><span class="chk">✓</span><span>Gestion des clés : la clé <code style="font-family:var(--font-mono)">service_role</code> isolée côté serveur, jamais dans le bundle client.</span></li>
+        <li><span class="chk">✓</span><span>Déploiement auto-hébergé en Docker, avec TLS et sauvegardes de la base.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- PROCESS -->
+<section>
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Comment ça se passe</span>
+      <h2>Trois étapes, sans jargon</h2>
+    </div>
+    <div class="steps">
+      <div class="step reveal">
+        <div class="st-num">Étape 1 · Audit</div>
+        <h3>Je regarde votre app</h3>
+        <p>Vous m'envoyez l'URL. Je teste chaque table, chaque clé, chaque politique. Vous recevez un rapport clair et priorisé sous 48h — ce qui est ouvert, et ce que ça risque.</p>
+        <span class="free">Premier scan gratuit</span>
+      </div>
+      <div class="step reveal">
+        <div class="st-num">Étape 2 · Correction</div>
+        <h3>Je ferme les portes</h3>
+        <p>Je réécris les politiques, j'isole les clés sensibles, je teste que votre app fonctionne exactement comme avant. Livré avec les preuves, avant / après.</p>
+      </div>
+      <div class="step reveal">
+        <div class="st-num">Étape 3 · Surveillance</div>
+        <h3>Je veille (en option)</h3>
+        <p>Revue mensuelle, sauvegardes automatiques, alertes si quelque chose se rouvre. Vous vous concentrez sur votre produit, pas sur vos fuites.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WHO -->
+<section class="who">
+  <div class="wrap who-grid reveal">
+    <div class="avatar">B</div>
+    <div>
+      <h2>Qui je suis</h2>
+      <p>BOB — développeur full-stack &amp; DevOps basé au Cameroun. Je travaille en Go, Kubernetes, React / TypeScript, Supabase et Docker. Je ne fais pas que corriger des bases de données : je sais construire l'application complète autour, ce qui veut dire que je comprends d'où viennent vraiment les failles.</p>
+      <div class="tags">
+        <span class="tag">Supabase / RLS</span>
+        <span class="tag">React · TypeScript</span>
+        <span class="tag">Go</span>
+        <span class="tag">Kubernetes</span>
+        <span class="tag">Docker</span>
+        <span class="tag">Français / English</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<section class="final" id="contact">
+  <div class="wrap">
+    <span class="eyebrow" style="justify-content:center">Scan gratuit · réponse sous 48h</span>
+    <h2>Envoyez-moi l'URL de votre app. Je vous dis si elle fuit.</h2>
+    <p>Pas de jargon, pas d'engagement. Un rapport clair sur ce qui est exposé — et vous décidez ensuite.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="mailto:bobdarnauld@gmail.com?subject=Audit%20s%C3%A9curit%C3%A9%20Supabase&body=Bonjour%20BOB,%20voici%20l'URL%20de%20mon%20app%20:%20">Écrire un email</a>
+      <a class="btn btn-ghost" href="https://wa.me/237693244211" target="_blank" rel="noopener">Ou par WhatsApp →</a>
+    </div>
+    <div class="fineprint">bobdarnauld@gmail.com · +237 69 32 44 211</div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">© 2026 BOB · Sécurité Supabase pour apps no-code</div>
+</footer>
+
+<script>
+  // Hero diff resolve animation
+  window.addEventListener('load', function(){
+    var d = document.getElementById('heroDiff');
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(reduce){ d.classList.add('resolved'); return; }
+    setTimeout(function(){ d.classList.add('resolved'); }, 850);
+  });
+
+  // Scroll reveals
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+    });
+  }, { threshold:.14, rootMargin:'0px 0px -40px 0px' });
+  document.querySelectorAll('.reveal').forEach(function(el){ io.observe(el); });
+</script>
+</body>
+</html>
