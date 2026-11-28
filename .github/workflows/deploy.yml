@@ -11,6 +11,7 @@ jobs:
           host: ${{ secrets.VM_HOST }}
           username: ${{ secrets.VM_USER }}
           password: ${{ secrets.VM_PASSWORD }}
+          envs: VM_PASSWORD
           script: |
             cd ~/portfolio-cloud
             echo "${{ secrets.VM_PASSWORD }}" | sudo -S docker compose up -d --build
